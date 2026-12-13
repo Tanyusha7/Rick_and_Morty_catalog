@@ -32,6 +32,7 @@ None
 The repo has only `NOTES.md` and one commit. The goal is a single catalog page that loads characters from the public Rick and Morty API and shows them as cards. Done means: 20 cards with an image and a name, a loading indicator while data loads, and the dev server starts and serves the page.
 
 Answers to my questions:
+
 - API: `GET https://rickandmortyapi.com/api/character` (page 1 = 20 characters). Docs: https://rickandmortyapi.com/documentation.
 - App lives in the repo root, next to `NOTES.md`.
 - Tailwind CSS v4 via `@tailwindcss/vite`.
@@ -40,20 +41,24 @@ Answers to my questions:
 ##### Steps
 
 ###### 1. NOTES.md first
+
 Add a section `## Feature 1` with subsections `### Prompt` (the prompt, unchanged), `### Plan changes` (in Ukrainian, or `None`) and `### Plan` (this approved plan, every heading moved three levels down: `#` → `####`, `##` → `#####`, `###` → `######`).
 
 ###### 2. Scaffold Vite + React + TypeScript in the repo root
+
 - The root is not empty, so run `npm create vite@latest` with the `react-ts` template into a temp folder in the scratchpad, then copy its files into the root. `NOTES.md` and `.git` stay untouched. I will check the create-vite flags for the installed version before running it.
 - `npm install`.
 - Remove template demo content: `src/App.css`, `src/assets/react.svg`, the counter code in `App.tsx`, the default styles in `src/index.css`.
 - `index.html`: title `Rick and Morty Characters`.
 
 ###### 3. Add Tailwind CSS v4
+
 - `npm install -D tailwindcss @tailwindcss/vite` (named in the request).
 - `vite.config.ts`: add the `tailwindcss()` plugin.
 - `src/index.css`: only `@import "tailwindcss";`.
 
 ###### 4. App code
+
 - `src/types.ts`: `Character` (`id`, `name`, `image`, plus the fields the card uses) and `CharactersResponse` (`info`, `results`).
 - `src/api.ts`: `fetchCharacters(signal)` calls the API URL, throws on non-OK status, returns `results`.
 - `src/components/CharacterCard.tsx`: `<article>` with `<img src alt={name} width=300 height=300 loading="lazy">` and the name in a heading.
@@ -62,6 +67,7 @@ Add a section `## Feature 1` with subsections `### Prompt` (the prompt, unchange
 - No new runtime dependencies (plain `fetch`, no router, no data library).
 
 ##### Verification
+
 1. `npm run build` (runs `tsc -b` and `vite build`) and `npm run lint` must pass.
 2. Start `npm run dev` in the background.
 3. In Chrome (Claude in Chrome), open `http://localhost:5173`:
@@ -132,6 +138,7 @@ None
 The catalog shows the first 20 characters from the Rick and Morty API. The user wants a name search field above the catalog. Done means: picking a character in the suggestion list leaves only that character's card; a name with no match shows «No character with that name was found».
 
 Answers to my questions:
+
 - Search goes through the API (`GET /api/character/?name=<text>`, partial, case-insensitive match over all characters). The API returns at most the first 20 matches (page 1). For no match it returns **404** `{"error":"There is nothing here"}`.
 - A suggestion dropdown appears under the field while typing. Typing alone filters the catalog by partial name. Clicking a suggestion shows only that one card.
 - Search runs live, 300 ms after the user stops typing. An empty field shows the full catalog again.
@@ -139,15 +146,18 @@ Answers to my questions:
 ##### Steps
 
 ###### 1. NOTES.md first
+
 Add a section `## Feature 2` after Feature 1, with subsections `### Prompt` (the prompt, unchanged), `### Plan changes` (in Ukrainian, or `None`) and `### Plan` (this approved plan, every heading moved three levels down: `#` → `####`, `##` → `#####`, `###` → `######`).
 
 ###### 2. `src/api.ts`: extend the existing `fetchCharacters`
+
 - New signature: `fetchCharacters(signal?: AbortSignal, name?: string)`. The existing call in `App.tsx` keeps working.
 - Trimmed `name` empty → URL stays `API_URL` (exactly as now; an existing test checks it).
 - Otherwise URL `${API_URL}/?name=${encodeURIComponent(name)}`.
 - `404` with a name → return `[]` (no match, not an error). Other non-OK statuses still throw.
 
 ###### 3. `src/components/SearchBox.tsx` (new): combobox
+
 - Props: `value`, `onChange(text)`, `suggestions: Character[]`, `onSelect(character)`.
 - `<label>` «Search by name» (visually hidden) + `<input type="search">` with `role="combobox"`, `aria-expanded`, `aria-controls`, `aria-autocomplete="list"`, placeholder `Search by name…`.
 - Under it, `<ul role="listbox">` with `<li role="option">` per suggestion: small avatar + name. Shown when the input has focus, the text is not empty and there are suggestions.
@@ -156,6 +166,7 @@ Add a section `## Feature 2` after Feature 1, with subsections `### Prompt` (the
 - Tailwind styles matching the cards (white, rounded, shadow).
 
 ###### 4. `src/App.tsx`
+
 - New state: `query` (input text), `selectedId: number | null`.
 - Debounce: the fetch effect depends on `query`; it waits 300 ms (`setTimeout`), then calls `fetchCharacters(controller.signal, query)`. Cleanup clears the timer and aborts the request, so stale responses are dropped. The first load (empty query) runs without the delay.
 - Typing clears `selectedId`.
@@ -166,6 +177,7 @@ Add a section `## Feature 2` after Feature 1, with subsections `### Prompt` (the
 - `SearchBox` sits between the `<h1>` and the catalog. Suggestions = current results.
 
 ###### 5. Tests (`test/App.test.tsx`, existing tools only: Vitest, Testing Library `fireEvent`; no new dependencies)
+
 - Typing a name calls `fetch` with `…/character/?name=<encoded>` after the debounce.
 - `404` for a name → «No character with that name was found», no cards, no error alert.
 - Typing → suggestions appear → clicking one leaves exactly one card with that name.
@@ -173,6 +185,7 @@ Add a section `## Feature 2` after Feature 1, with subsections `### Prompt` (the
 - Existing tests stay unchanged and pass.
 
 ##### Verification
+
 1. `npm test`, `npm run build`, `npm run lint` must pass.
 2. Start `npm run dev` in the background.
 3. In Chrome (Claude in Chrome), open `http://localhost:5173`:
@@ -260,6 +273,7 @@ None
 The catalog has only a light look (`bg-gray-100` page, white cards, gray shadows). The user wants a light/dark theme switch. The choice must survive a page reload. Done means: clicking the switch changes the page background, the card glow around images, the text color and the switch state; the images themselves are not changed (no filter, opacity or blend). After a reload the last saved theme loads.
 
 Answers to my questions:
+
 - «Підсвітка картинок» = card shadow/glow. Light: gray shadow as now. Dark: soft green glow, stronger on hover. Image pixels are untouched.
 - First visit (nothing saved): follow the OS setting (`prefers-color-scheme`). After a click, the saved choice wins.
 - Toggle: a sliding switch with sun/moon icons, top right of the page header.
@@ -267,33 +281,40 @@ Answers to my questions:
 ##### Steps
 
 ###### 1. NOTES.md first
+
 Add a section `## Feature 3` after Feature 2, with subsections `### Prompt` (the prompt, unchanged), `### Plan changes` (in Ukrainian, or `None`) and `### Plan` (this approved plan, every heading moved three levels down: `#` → `####`, `##` → `#####`, `###` → `######`).
 
 ###### 2. Tailwind dark variant by class — `src/index.css`
+
 - Add `@custom-variant dark (&:where(.dark, .dark *));` (Tailwind v4 way to drive `dark:` from a class instead of the media query).
 - Add `:root { color-scheme: light; } :root.dark { color-scheme: dark; }` so native parts (search field ×, scrollbars) follow the theme.
 
 ###### 3. Apply the theme before first paint — `index.html`
+
 Small inline `<script>` in `<head>`: read `localStorage.theme` (`'light' | 'dark'`); if missing or invalid, use `matchMedia('(prefers-color-scheme: dark)')`; toggle class `dark` on `<html>`. Wrapped in `try/catch` (storage may be blocked). This avoids a light flash on reload in dark mode.
 
 ###### 4. `src/hooks/useTheme.ts` (new)
+
 - `type Theme = 'light' | 'dark'`, `THEME_STORAGE_KEY = 'theme'`.
 - Initial state: `document.documentElement.classList.contains('dark')` (set by the script in step 3, so React and the page agree).
 - Effect on change: set/remove class `dark` on `<html>`.
 - `toggleTheme()`: flips the theme and writes it to `localStorage` (in `try/catch`). Only a user click saves, so a first-time visitor keeps following the OS until they choose.
 
 ###### 5. `src/components/ThemeToggle.tsx` (new)
+
 - `<button type="button" role="switch" aria-checked={theme === 'dark'} aria-label="Dark theme">`.
 - Track + sliding knob (Tailwind `translate-x`, `transition`), sun icon on the light side, moon on the dark side (inline SVG, `aria-hidden`). Track color differs per state (gray vs green), so the state is visible.
 - Visible focus ring.
 
 ###### 6. Dark styles (`dark:` classes only, no other changes)
+
 - `src/App.tsx`: header row becomes `relative` with the `<h1>` centered and `ThemeToggle` absolutely placed top right; `<main>` `dark:bg-gray-950`; `<h1>` `dark:text-gray-100`; messages `dark:text-gray-400`, error `dark:text-red-400`.
 - `src/components/CharacterCard.tsx`: `dark:bg-gray-800`, `dark:shadow-green-500/20` glow, `dark:hover:shadow-green-400/40`; name `dark:text-gray-100`. No classes on `<img>` change.
 - `src/components/SearchBox.tsx`: input `dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100 dark:placeholder-gray-400`, focus ring `dark:focus:ring-gray-600`; listbox `dark:bg-gray-800`; options `dark:text-gray-100`, active `dark:bg-gray-700`.
 - `src/components/Loader.tsx`: `dark:text-gray-400 dark:border-gray-700`.
 
 ###### 7. Tests (`test/ThemeToggle.test.tsx`, existing tools only; no new dependencies)
+
 - Before each test: clear `localStorage`, remove class `dark` from `<html>`.
 - Starts light when `<html>` has no `dark`: switch `aria-checked="false"`.
 - Click → `<html>` has `dark`, `aria-checked="true"`, `localStorage.theme === 'dark'`; click again → light, saved `'light'`.
@@ -302,6 +323,7 @@ Small inline `<script>` in `<head>`: read `localStorage.theme` (`'light' | 'dark
 - The inline head script is not covered by Vitest; it is checked in the browser (step "reload").
 
 ##### Verification
+
 1. `npm test`, `npm run build`, `npm run lint` must pass.
 2. Start `npm run dev` in the background.
 3. In Chrome (Claude in Chrome), open `http://localhost:5173`:
@@ -351,3 +373,164 @@ No commit: I will commit only when you ask.
 - Спроба 2 (спершу додав iframe, потім вміст) — старий скрипт: класу `dark` немає, білий екран; новий скрипт: клас `dark` є, темний екран; в обох `localStorage` кидає `SecurityError`.
 - Завантажив сторінку в iframe без `sandbox` зі збереженими `dark` і `light` — `dark`: клас `dark`, перемикач увімкнено, 20 карток; `light`: класу немає, перемикач вимкнено, 20 карток.
 - Прочитав консоль з фільтром помилок і попереджень — повідомлень немає; консолі iframe, ймовірно, не потрапили в журнал.
+
+## Feature 4
+
+### Prompt
+
+```text
+Додай деталі картки: клік на картку відкриває модальне вікно з докладнішими даними про персонаж. 
+Готово, коли при кліку на картку відкривається модальне вікно з детальною інформацією. Вікно закривається кнопкою, клавішею Esc і кліком поза ним. У вікні немає undefined, null і порожніх полів.
+Перевір результат у браузері: покажи, що перевірив, що побачив і чого не перевірив.
+Якщо в консолі є помилки, наведи їх.
+Перед планом спитай мене про все, що незрозуміло.
+Після затвердження плану спершу створи в NOTES.md розділ «Feature 4» з підрозділами Prompt, Plan changes і Plan.
+У Prompt встав цей промпт без змін.
+У Plan changes перелічи українською, що я просив змінити в плані, або напиши None.
+У Plan встав затверджений план без змін, тільки зроби його заголовки на три рівні нижчими.
+```
+
+### Plan changes
+
+None
+
+### Plan
+
+#### Character details modal
+
+##### Context
+
+Each card shows only the image and the name. The user wants a click on a card to open a modal with more details about the character. Done means: a click on a card opens a modal with detailed data; the modal closes with a button, with the Esc key and with a click outside it; the modal shows no `undefined`, no `null` and no empty fields.
+
+Answers to my questions:
+
+- Fields: big image, name, Status, Species, Type, Gender, Origin, Last known location, Episodes (count). No extra API request.
+- The API value `unknown` is shown as `Unknown`. A row with an empty, `null` or missing value is hidden (for example, the empty `type` of most characters).
+- Data source: the list response already loaded. It already has all these fields; only the `Character` type is extended. The modal opens instantly.
+
+Technical choice: a custom React modal (`div role="dialog" aria-modal="true"`), not the native `<dialog>`. Reason: jsdom in this project has no `showModal()` (checked in `node_modules/jsdom/lib`), so tests would need a stub. No new dependencies.
+
+##### Steps
+
+###### 1. NOTES.md first
+
+Add a section `## Feature 4` after Feature 3, with subsections `### Prompt` (the prompt, unchanged), `### Plan changes` (in Ukrainian, or `None`) and `### Plan` (this approved plan, every heading moved three levels down: `#` → `####`, `##` → `#####`, `###` → `######`). `NOTES.md` already has uncommitted changes; I only append.
+
+###### 2. `src/types.ts`: extend `Character`
+
+Add the API fields: `status: string`, `species: string`, `type: string`, `gender: string`, `origin: { name: string; url: string }`, `location: { name: string; url: string }`, `episode: string[]`. `api.ts` does not change.
+
+###### 3. `src/components/CharacterDetails.tsx` (new): the modal
+
+- Props: `character: Character`, `onClose: () => void`.
+- Rows built from a list `[label, value]`; a helper `displayValue(value: unknown): string | null`:
+  - not a string, or empty after `trim()` → `null` (row hidden);
+  - `unknown` (any case) → `Unknown`;
+  - otherwise the trimmed text.
+- Origin / Last known location use `origin?.name` / `location?.name` (optional chaining, so a missing object hides the row instead of crashing).
+- Episodes: shown only if `episode` is a non-empty array: `1 episode` / `N episodes`.
+- Layout: fixed full-screen backdrop (`bg-black/60`), centered panel (white / `dark:bg-gray-800`, rounded, shadow, `max-h` with scroll). Panel: image (with `useImageRetry`, like the card), `<h2 id>` name, `<dl>` with the rows, close button `×` top right with `aria-label="Close"`.
+- `role="dialog"`, `aria-modal="true"`, `aria-labelledby` = name heading id.
+- Close:
+  - button click → `onClose`;
+  - `keydown` listener on `document` for `Escape` → `onClose` (added in `useEffect`, removed on cleanup);
+  - click on the backdrop → `onClose`; clicks inside the panel do not close (check `event.target === event.currentTarget`).
+- Focus: on open, focus moves to the close button. Body scroll is locked while open (`document.body.style.overflow = 'hidden'`, restored in cleanup).
+
+###### 4. `src/components/CharacterCard.tsx`: make the card clickable
+
+- New prop `onOpen: () => void`.
+- The name inside `<h2>` becomes a `<button type="button">` with a stretched overlay (`after:absolute after:inset-0`, `<article>` gets `relative cursor-pointer`). A click anywhere on the card opens the modal; keyboard users can Tab to the button and press Enter/Space. The heading name stays the character name (existing tests keep working). Visible focus ring on the card.
+
+###### 5. `src/App.tsx`
+
+- New state `detailsId: number | null`.
+- `CharacterCard onOpen={() => setDetailsId(character.id)}`.
+- The opened character is looked up in the current `characters` by id; if not found (results changed), the modal is not rendered.
+- `<CharacterDetails onClose={...}>` sets `detailsId` to `null` and returns focus to the card's button that opened it (kept in a ref).
+
+###### 6. Tests (existing tools only: Vitest, Testing Library `fireEvent`)
+
+- `test/fixtures.ts`: `makeCharacters` fills the new fields (for example `status: 'Alive'`, `type: ''`, `origin.name: 'unknown'`, 2 episodes). `App.test.tsx`: the `ricks` literals get the new fields via a small helper, so `tsc -b` passes. Existing assertions stay unchanged.
+- `test/CharacterDetails.test.tsx` (new):
+  - shows name, image, Status, Species, Gender, Origin, Last known location, Episodes;
+  - empty `type` → no `Type` row; text `undefined` and `null` is nowhere in the dialog; missing `origin` → no row, no crash;
+  - `unknown` → `Unknown`;
+  - close button, `Escape` and a backdrop click call `onClose`; a click inside the panel does not.
+- `test/App.test.tsx`: click on a card → dialog with that name appears; `Escape` → dialog gone.
+- `CharacterCard` tests: pass a no-op `onOpen`.
+
+##### Verification
+
+1. `npm test`, `npm run build`, `npm run lint` must pass.
+2. Start `npm run dev` in the background.
+3. In Chrome (Claude in Chrome), open `http://localhost:5173`:
+   - click the «Rick Sanchez» card → screenshot of the modal; with JS read the dialog text and check it has no `undefined`, `null` and no row with an empty value;
+   - click `×` → check with JS that the dialog is gone;
+   - open a card again, press Esc → dialog gone;
+   - open a card again, click the backdrop outside the panel → dialog gone; click inside the panel → dialog stays;
+   - open a character with empty `type` and one with `unknown` values (for example, search `alien`) → screenshot, check the rows;
+   - switch to dark theme, open a card → screenshot;
+   - read console messages and list any errors or warnings.
+4. Stop the dev server I started (by its task id).
+5. Report what I checked, what I saw, and what I did not check (for example: screen readers, mobile sizes, a full focus trap inside the modal — Tab can leave the modal; I do not plan a focus trap).
+
+No commit: I will commit only when you ask.
+
+### Code review
+
+1. Перший запуск /code-review, знахідка (important): `src/App.tsx:72` — модальне вікно шукало персонажа в поточних результатах, тому новий пошук закривав вікно без `onClose`, а пізніше воно могло саме відкритися знову, коли той самий персонаж повертався в результатах. Рішення: виправити. Виправлено: вікно зберігає відкритого персонажа і не шукає його в результатах. Новий тест падав без виправлення і проходить із ним.
+2. Перший запуск /code-review, знахідка (important): `src/components/CharacterDetails.tsx:70` — фокус клавіатури виходив з вікна з `aria-modal="true"` на картки й поле пошуку за ним. Рішення: виправити. Виправлено: поки вікно відкрите, сторінка за ним має `inert`. У браузері Tab після цього виводив фокус у рядок адреси, тому я додав ще пастку для Tab і Shift+Tab усередині вікна. Нові тести падали без виправлень і проходять із ними.
+3. Перший запуск /code-review, знахідка (important): `src/components/CharacterDetails.tsx:61` — виділення тексту, що починалось у вікні й закінчувалось на фоні, закривало вікно. Рішення: виправити. Виправлено: вікно закривається, лише коли і натискання, і клік були на фоні. Новий тест падав без виправлення і проходить із ним. Наявний тест закриття кліком на фон змінено: тепер він спершу натискає мишу (`mouseDown`) на фоні.
+4. Перший запуск /code-review, знахідка (important): `src/App.tsx:61` — після закриття фокус губився, якщо картки, що відкрила вікно, вже не було на сторінці. Рішення: виправити. Виправлено: тоді фокус іде на першу картку, а якщо карток немає — на поле пошуку. Новий тест падав без виправлення і проходить із ним.
+5. Другий запуск /code-review, знахідка (important): `NOTES.md:57` — у плані Feature 1 втрачено пункт `src/index.css`, заголовок `###### 4. App code` і 4 пункти, замість них один зламаний рядок. Я пояснив, що пошкодження було в незакомічених змінах ще до початку сесії, а я лише дописував розділ у кінець файлу. Рішення: виправити. Виправлено: рядки повернуто з HEAD, після заголовка додано порожній рядок, як у решті файлу.
+6. Другий запуск /code-review, знахідка (important): `src/components/CharacterDetails.tsx:69` — подвійний клік на картку відкривав вікно і одразу закривав, бо друге натискання падало на фон. Рішення: виправити. Виправлено: фон ігнорує друге й наступні натискання серії кліків (`event.detail > 1`). Новий тест падав без виправлення і проходить із ним.
+7. Третій запуск /code-review, знахідка (important): `src/App.tsx:79` — коли після закриття фокус ішов на поле пошуку, воно відкривало список підказок без дії користувача. Рішення: виправити, фокус на заголовок. Виправлено: запасна ціль фокуса — заголовок `h1` з `tabIndex={-1}`. Новий тест падав без виправлення і проходить із ним.
+8. Четвертий запуск /code-review, знахідка (important): `src/App.tsx:21` — код не збігається із затвердженим планом у NOTES.md, а в Plan changes — None. Я порадив не змінювати Plan, Plan changes і код, бо відмінності прийшли з виправлень після рев'ю, а описати їх у Code review. Рішення: додати в Feature 4 підрозділи Code review, After review і Browser check.
+
+### After review
+
+- Виправити всі чотири знахідки першого рев'ю.
+- Виправити обидві знахідки другого рев'ю: повернути втрачені рядки плану Feature 1 у NOTES.md і виправити подвійний клік.
+- Виправити знахідку третього рев'ю: після закриття ставити фокус на заголовок.
+- Додати в розділ «Feature 4» підрозділи Code review, After review і Browser check.
+
+### Browser check
+
+- Відкрив `http://localhost:5173` і зробив скриншот — 20 карток.
+- Клікнув на картинку картки «Rick Sanchez» — відкрилось вікно: Status Alive, Species Human, Gender Male, Origin Earth (C-137), Last known location Citadel of Ricks, Episodes 51 episodes; рядка Type немає.
+- Прочитав текст вікна через JS — немає `undefined`, `null` і порожніх значень; фокус на ×, прокрутку сторінки заблоковано.
+- Клікнув × — вікно закрилось, фокус на картці «Rick Sanchez», прокрутку відновлено.
+- Клікнув картку «Morty Smith» і натиснув Esc — вікно закрилось, фокус на картці, поле пошуку не очистилось.
+- Клікнув картку «Summer Smith», потім клікнув усередині вікна — вікно лишилось відкритим.
+- Клікнув на темний фон поза вікном — вікно закрилось, фокус на картці «Summer Smith».
+- Відкрив і закрив через JS вікно для всіх 20 карток — ніде немає `undefined`, `null` і порожніх значень; Type є в 6 персонажів, прихований у 14; `Unknown` є в 11.
+- Увімкнув через JS темну тему, відкрив «Alan Rails» і зробив скриншот — вікно темне, Type «Superhuman (Ghost trains summoner)», Origin Unknown, Episodes 1 episode.
+- Закрив вікно і вимкнув темну тему через JS — у `localStorage.theme` — `light`.
+- Прочитав консоль — лише `[vite] connecting...` і `[vite] connected.`, помилок немає.
+- Поставив через JS фокус на картку «Rick Sanchez» і натиснув Enter — вікно відкрилось; натиснув Esc.
+- Прочитав консоль з фільтром помилок — помилок немає.
+- Після першого рев'ю відкрив сторінку, клікнув «Rick Sanchez» і натиснув Tab 5 разів — сторінка за вікном `inert`, але фокус на `body`.
+- Натиснув Shift+Tab 3 рази — фокус на `body`.
+- Поставив фокус на × і натиснув Tab один раз — фокус перейшов на сам блок вікна (`DIV`).
+- Після додавання пастки для Tab перезавантажив сторінку, відкрив «Rick Sanchez» і натиснув Tab 5 разів — фокус на ×, сторінка за вікном `inert`.
+- Натиснув Shift+Tab 3 рази — фокус на ×.
+- Перетягнув мишу з вікна на фон — вікно закрилось, текст не виділився; перетягування почалось на фоні, бо розмір вікна браузера змінився і мої координати були неточні.
+- Знову відкрив «Rick Sanchez» і зробив скриншот — ширина сторінки 1829 CSS px, тема темна.
+- Перетягнув мишу з імені «Rick Sanchez» на фон — `mousedown` на заголовку, `click` на фоні, вікно лишилось відкритим; текст не виділився.
+- Через JS ввів `morty` і одразу відкрив «Summer Smith» — через 2,5 с вікно «Summer Smith» лишилось відкритим, хоча її картки вже не було на сторінці.
+- Натиснув Esc через JS — вікно закрилось, фокус на першій картці «Morty Smith».
+- Очистив пошук через JS — 20 карток, вікно саме не відкрилось.
+- Прочитав консоль — лише `[vite] connecting...` і `[vite] connected.`, помилок немає.
+- Прочитав через JS `localStorage.theme` — `dark`, система світла; тему я не змінював.
+- Після другого рев'ю відкрив сторінку — сторінка не завантажилась, бо девсервер ще не був готовий.
+- Відкрив сторінку повторно і зробив скриншот — 20 карток, світла тема.
+- Двічі клікнув картку «Rick Sanchez» — вікно лишилось відкритим; друге натискання (`detail` 2) було на фоні.
+- Через секунду клікнув на фон — вікно закрилось, фокус на картці «Rick Sanchez».
+- Прочитав консоль — лише `[vite] connecting...` і `[vite] connected.`, помилок немає.
+- Після третього рев'ю ввів через JS `rick` — 20 підказок; ввів `zzzz` і одразу відкрив третю картку — вікно «Alien Rick», на сторінці «No character with that name was found».
+- Натиснув Esc — вікно закрилось, фокус на заголовку, списку підказок немає, рамки фокуса немає.
+- Сповільнив через JS запит до API на 1,5 с, ввів `morty` у поле без фокуса, відкрив першу картку і закрив вікно під час завантаження — фокус на заголовку, але після відповіді список підказок відкрився, бо скрипт вводив текст у поле без фокуса.
+- Повторив зі справжніми переходами фокуса (фокус у поле, введення, фокус на картку, клік) — під час завантаження 0 карток; після закриття фокус на заголовку; потім 20 карток, перша «Morty Smith», списку підказок немає.
+- Прочитав консоль з фільтром помилок — помилок немає.
+- Натиснув Tab із заголовка — фокус на перемикачі теми.

@@ -7,14 +7,24 @@ describe('CharacterCard', () => {
   const [character] = makeCharacters(1)
 
   it('shows the character image and name', () => {
-    render(<CharacterCard character={character} />)
+    render(<CharacterCard character={character} onOpen={() => {}} />)
 
     expect(screen.getByRole('img', { name: character.name })).toHaveAttribute('src', character.image)
     expect(screen.getByRole('heading', { name: character.name })).toBeInTheDocument()
   })
 
+  it('calls onOpen with its button when the card is clicked', () => {
+    const onOpen = vi.fn()
+    render(<CharacterCard character={character} onOpen={onOpen} />)
+    const button = screen.getByRole('button', { name: character.name })
+
+    fireEvent.click(button)
+
+    expect(onOpen).toHaveBeenCalledWith(button)
+  })
+
   it('switches to the placeholder when the image fails to load', () => {
-    render(<CharacterCard character={character} />)
+    render(<CharacterCard character={character} onOpen={() => {}} />)
     const image = screen.getByRole('img', { name: character.name })
 
     fireEvent.error(image)
@@ -30,7 +40,7 @@ describe('CharacterCard', () => {
 
     function failAndWait(random: number, ms: number) {
       vi.spyOn(Math, 'random').mockReturnValue(random)
-      render(<CharacterCard character={character} />)
+      render(<CharacterCard character={character} onOpen={() => {}} />)
       const image = screen.getByRole('img', { name: character.name })
       fireEvent.error(image)
       act(() => vi.advanceTimersByTime(ms))
@@ -55,7 +65,7 @@ describe('CharacterCard', () => {
 
     it('loads the original image again after 10 seconds at the lowest random value', () => {
       vi.spyOn(Math, 'random').mockReturnValue(0)
-      render(<CharacterCard character={character} />)
+      render(<CharacterCard character={character} onOpen={() => {}} />)
       const image = screen.getByRole('img', { name: character.name })
 
       fireEvent.error(image)
@@ -68,7 +78,7 @@ describe('CharacterCard', () => {
 
     it('keeps the placeholder when the retry fails too', () => {
       vi.spyOn(Math, 'random').mockReturnValue(0)
-      render(<CharacterCard character={character} />)
+      render(<CharacterCard character={character} onOpen={() => {}} />)
       const image = screen.getByRole('img', { name: character.name })
 
       fireEvent.error(image)

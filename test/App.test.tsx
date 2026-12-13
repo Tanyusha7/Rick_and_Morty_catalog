@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import App from '../src/App'
 import type { Character } from '../src/types'
-import { makeCharacters, makeResponse } from './fixtures'
+import { makeCharacter, makeCharacters, makeResponse } from './fixtures'
 
 const API_URL = 'https://rickandmortyapi.com/api/character'
 
@@ -65,14 +65,36 @@ describe('App', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Failed to load characters.')
   })
+
+  it('opens the details of a clicked card and closes them with Escape', async () => {
+    const characters = makeCharacters(20)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(new Response(JSON.stringify(makeResponse(characters)), { status: 200 })),
+    )
+    render(<App />)
+    await screen.findAllByRole('article')
+    const cardButton = screen.getByRole('button', { name: characters[2].name })
+
+    fireEvent.click(cardButton)
+
+    const dialog = screen.getByRole('dialog', { name: characters[2].name })
+    expect(dialog).toHaveTextContent('Human')
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus()
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(cardButton).toHaveFocus()
+  })
 })
 
 describe('App search', () => {
   const allCharacters = makeCharacters(20)
   const ricks: Character[] = [
-    { id: 101, name: 'Rick Sanchez', image: 'https://example.test/avatar/101.jpeg' },
-    { id: 102, name: 'Rick Sanchez', image: 'https://example.test/avatar/102.jpeg' },
-    { id: 103, name: 'Pickle Rick', image: 'https://example.test/avatar/103.jpeg' },
+    makeCharacter(101, 'Rick Sanchez'),
+    makeCharacter(102, 'Rick Sanchez'),
+    makeCharacter(103, 'Pickle Rick'),
   ]
 
   function stubApi() {
@@ -135,6 +157,63 @@ describe('App search', () => {
     await new Promise((resolve) => setTimeout(resolve, 400))
     expect(fetchMock).not.toHaveBeenCalledWith(`${API_URL}/?name=Rick%20Sanchez`, expect.anything())
     expect(screen.getAllByRole('article')).toHaveLength(1)
+  })
+
+  it('keeps the details open when new results arrive and never reopens them by itself', async () => {
+    stubApi()
+    const input = await renderLoaded()
+
+    // The search is still debounced when the card is opened; its results replace the opened card.
+    fireEvent.change(input, { target: { value: 'rick' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Test Character 3' }))
+    await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(3))
+
+    expect(screen.getByRole('dialog', { name: 'Test Character 3' })).toBeInTheDocument()
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    fireEvent.change(input, { target: { value: '' } })
+    await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(20))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('moves focus to the first card when the card that opened the details is gone', async () => {
+    stubApi()
+    const input = await renderLoaded()
+
+    fireEvent.change(input, { target: { value: 'rick' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Test Character 3' }))
+    await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(3))
+    fireEvent.keyDown(document, { key: 'Escape' })
+
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Rick Sanchez' })[0]).toHaveFocus())
+  })
+
+  it('moves focus to the page heading, not the search field, when no card is left after the details close', async () => {
+    stubApi()
+    const input = await renderLoaded()
+
+    fireEvent.change(input, { target: { value: 'zzzz' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Test Character 3' }))
+    await screen.findByText('No character with that name was found')
+    fireEvent.keyDown(document, { key: 'Escape' })
+
+    // Focusing the search field would open its suggestion list without a user action.
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus())
+    expect(input).not.toHaveFocus()
+  })
+
+  it('makes the page behind the open details inert', async () => {
+    stubApi()
+    const input = await renderLoaded()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Test Character 1' }))
+    expect(input.closest('[inert]')).not.toBeNull()
+    expect(screen.getByRole('dialog').closest('[inert]')).toBeNull()
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(input.closest('[inert]')).toBeNull()
   })
 
   it('shows the full catalog again when the field is cleared', async () => {
