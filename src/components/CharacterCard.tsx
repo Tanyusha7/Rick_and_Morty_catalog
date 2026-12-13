@@ -1,20 +1,18 @@
-import { useState } from "react";
+import { useImageRetry } from "../hooks/useImageRetry";
 import type { Character } from "../types";
-
-const PLACEHOLDER_IMAGE = "/placeholder.svg";
 
 interface CharacterCardProps {
   character: Character;
 }
 
 export function CharacterCard({ character }: CharacterCardProps) {
-  const [imageFailed, setImageFailed] = useState(false);
+  const image = useImageRetry(character.image);
 
   return (
     <article className="overflow-hidden rounded-xl bg-white shadow-md transition hover:shadow-lg">
       <img
-        src={imageFailed ? PLACEHOLDER_IMAGE : character.image}
-        onError={() => setImageFailed(true)}
+        src={image.src}
+        onError={image.onError}
         alt={character.name}
         width={300}
         height={300}
