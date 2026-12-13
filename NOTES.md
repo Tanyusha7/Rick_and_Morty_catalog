@@ -229,3 +229,125 @@ No commit: I will commit only when you ask.
 - Прочитав консоль — лише `[vite] connecting...` і `[vite] connected.`, помилок немає.
 - Викликав через JS подію `error` на 5 перших картках одночасно — заглушки через 5 мс, повтори на 10 596, 10 765, 11 147, 13 377 і 14 528 мс, усі 5 картинок завантажились.
 - Прочитав консоль — лише `[vite] connecting...` і `[vite] connected.`, помилок немає.
+
+## Feature 3
+
+### Prompt
+
+```text
+Додай перемикач світлої і темної теми.
+Вибрана тема зберігається після перезавантаження сторінки.
+Готово, коли при натисканні на перемикач теми змінюється фон сторінки, підсвітка картинок, колір тексту та стан кнопки перемикача а самі картинки не спотворилися. Після перезавантаження завантажується остання збереженна тема.
+Перевір результат у браузері: покажи, що перевірив, що побачив і чого не перевірив.
+Якщо в консолі є помилки, наведи їх.
+Перед планом спитай мене про все, що незрозуміло.
+Після затвердження плану спершу створи в NOTES.md розділ «Feature 3» з підрозділами Prompt, Plan changes і Plan.
+У Prompt встав цей промпт без змін.
+У Plan changes перелічи українською, що я просив змінити в плані, або напиши None.
+У Plan встав затверджений план без змін, тільки зроби його заголовки на три рівні нижчими.
+```
+
+### Plan changes
+
+None
+
+### Plan
+
+#### Light/dark theme toggle
+
+##### Context
+
+The catalog has only a light look (`bg-gray-100` page, white cards, gray shadows). The user wants a light/dark theme switch. The choice must survive a page reload. Done means: clicking the switch changes the page background, the card glow around images, the text color and the switch state; the images themselves are not changed (no filter, opacity or blend). After a reload the last saved theme loads.
+
+Answers to my questions:
+- «Підсвітка картинок» = card shadow/glow. Light: gray shadow as now. Dark: soft green glow, stronger on hover. Image pixels are untouched.
+- First visit (nothing saved): follow the OS setting (`prefers-color-scheme`). After a click, the saved choice wins.
+- Toggle: a sliding switch with sun/moon icons, top right of the page header.
+
+##### Steps
+
+###### 1. NOTES.md first
+Add a section `## Feature 3` after Feature 2, with subsections `### Prompt` (the prompt, unchanged), `### Plan changes` (in Ukrainian, or `None`) and `### Plan` (this approved plan, every heading moved three levels down: `#` → `####`, `##` → `#####`, `###` → `######`).
+
+###### 2. Tailwind dark variant by class — `src/index.css`
+- Add `@custom-variant dark (&:where(.dark, .dark *));` (Tailwind v4 way to drive `dark:` from a class instead of the media query).
+- Add `:root { color-scheme: light; } :root.dark { color-scheme: dark; }` so native parts (search field ×, scrollbars) follow the theme.
+
+###### 3. Apply the theme before first paint — `index.html`
+Small inline `<script>` in `<head>`: read `localStorage.theme` (`'light' | 'dark'`); if missing or invalid, use `matchMedia('(prefers-color-scheme: dark)')`; toggle class `dark` on `<html>`. Wrapped in `try/catch` (storage may be blocked). This avoids a light flash on reload in dark mode.
+
+###### 4. `src/hooks/useTheme.ts` (new)
+- `type Theme = 'light' | 'dark'`, `THEME_STORAGE_KEY = 'theme'`.
+- Initial state: `document.documentElement.classList.contains('dark')` (set by the script in step 3, so React and the page agree).
+- Effect on change: set/remove class `dark` on `<html>`.
+- `toggleTheme()`: flips the theme and writes it to `localStorage` (in `try/catch`). Only a user click saves, so a first-time visitor keeps following the OS until they choose.
+
+###### 5. `src/components/ThemeToggle.tsx` (new)
+- `<button type="button" role="switch" aria-checked={theme === 'dark'} aria-label="Dark theme">`.
+- Track + sliding knob (Tailwind `translate-x`, `transition`), sun icon on the light side, moon on the dark side (inline SVG, `aria-hidden`). Track color differs per state (gray vs green), so the state is visible.
+- Visible focus ring.
+
+###### 6. Dark styles (`dark:` classes only, no other changes)
+- `src/App.tsx`: header row becomes `relative` with the `<h1>` centered and `ThemeToggle` absolutely placed top right; `<main>` `dark:bg-gray-950`; `<h1>` `dark:text-gray-100`; messages `dark:text-gray-400`, error `dark:text-red-400`.
+- `src/components/CharacterCard.tsx`: `dark:bg-gray-800`, `dark:shadow-green-500/20` glow, `dark:hover:shadow-green-400/40`; name `dark:text-gray-100`. No classes on `<img>` change.
+- `src/components/SearchBox.tsx`: input `dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100 dark:placeholder-gray-400`, focus ring `dark:focus:ring-gray-600`; listbox `dark:bg-gray-800`; options `dark:text-gray-100`, active `dark:bg-gray-700`.
+- `src/components/Loader.tsx`: `dark:text-gray-400 dark:border-gray-700`.
+
+###### 7. Tests (`test/ThemeToggle.test.tsx`, existing tools only; no new dependencies)
+- Before each test: clear `localStorage`, remove class `dark` from `<html>`.
+- Starts light when `<html>` has no `dark`: switch `aria-checked="false"`.
+- Click → `<html>` has `dark`, `aria-checked="true"`, `localStorage.theme === 'dark'`; click again → light, saved `'light'`.
+- Starts dark when `<html>` already has `dark` (as after the head script reads a saved `'dark'`).
+- Existing tests stay unchanged and pass.
+- The inline head script is not covered by Vitest; it is checked in the browser (step "reload").
+
+##### Verification
+1. `npm test`, `npm run build`, `npm run lint` must pass.
+2. Start `npm run dev` in the background.
+3. In Chrome (Claude in Chrome), open `http://localhost:5173`:
+   - clear `localStorage.theme` with JS, reload, screenshot of the start theme; note the OS preference that `matchMedia` reports;
+   - with JS, record computed `background-color` of `<main>`, `color` of `<h1>` and card `<h2>`, card `box-shadow`, switch `aria-checked`, and for the first card `<img>`: `src`, computed `filter`, `opacity`, `mix-blend-mode`, `naturalWidth`, rendered size;
+   - click the switch → screenshot; record the same values; expect background, text colors, shadow and `aria-checked` changed, image values unchanged;
+   - reload → screenshot; check `localStorage.theme` and that the theme stayed; click back, reload again and check the other theme stays too;
+   - type `rick` in dark mode → screenshot of the suggestion list in dark;
+   - read console messages and list any errors or warnings.
+4. Stop the dev server I started (by its task id).
+5. Report what I checked, what I saw, and what I did not check (for example: OS theme switching live, other browsers, the flash-free reload judged only by screenshots).
+
+No commit: I will commit only when you ask.
+
+### Code review
+
+1. Перший запуск /code-review, знахідка (important): `index.html:11` — коли `localStorage` заблоковано, `localStorage.getItem` кидає помилку ще до перевірки `matchMedia`, тому при темній темі в системі сторінка лишається світлою. Рішення: виправити (рішення 1). Виправлено: `localStorage` читається в окремому `try/catch`, а перевірка `prefers-color-scheme` завжди виконується, коли тему не збережено. Тест у проєкт не додано; скрипт перевірено разово в Node з підставленими `localStorage` і `matchMedia` (5 випадків, усі дали очікувану тему).
+2. Другий запуск /code-review — знахідок немає.
+
+### After review
+
+- Перевірити мигання світлої теми під час перезавантаження в темній.
+- Прибрати мигання на dev через `<style>` в `index.html`.
+- Застосувати рішення 1: окремий `try/catch` для `localStorage` у скрипті `index.html`.
+- Перевірити це виправлення в браузері.
+
+### Browser check
+
+- Очистив через JS `localStorage.theme` і перезавантажив сторінку — світла тема (система світла), перемикач сірий, `aria-checked="false"`, 20 карток.
+- Клікнув перемикач — темний фон, світлий текст, зелена тінь карток, перемикач зелений, `aria-checked="true"`, у `localStorage.theme` — `dark`; картинка першої картки без змін (`filter: none`, `opacity: 1`, `mix-blend-mode: normal`, 300×300).
+- Перезавантажив сторінку — тема лишилась темною, `aria-checked="true"`, 20 карток.
+- Клікнув у поле пошуку, ввів `rick` і натиснув ↓ — поле і список підказок темні, текст читається.
+- Клікнув перемикач — світла тема, у `localStorage.theme` — `light`.
+- Перезавантажив сторінку — тема лишилась світлою, `aria-checked="false"`.
+- Прочитав консоль — лише `[vite] connecting...` і `[vite] connected.`, помилок немає.
+- Завантажив сторінку dev-сервера 3 рази в iframe з темою `dark` і записував стан на кожному кадрі — клас `dark` з першого кадру, але перші 2–3 кадри (~35 мс) без CSS, без фону і з порожньою сторінкою.
+- Завантажив збірку (`vite preview`) 5 разів у iframe з темою `dark` — на всіх кадрах клас `dark`, CSS і `color-scheme: dark`, світлих кадрів немає.
+- Після додавання `<style>` завантажив сторінку dev-сервера 5 разів у iframe з темою `dark` — 0 кадрів без класу `dark`, без `color-scheme: dark` або без темного фону.
+- Завантажив сторінку dev-сервера 2 рази в iframe з темою `light` — перші кадри без стилів, далі світлий фон, як і до змін.
+- Перезавантажив сторінку і клікнув перемикач — клік не влучив, бо вікно стало ширшим; тема лишилась темною.
+- Клікнув перемикач на новому місці — світла тема, фон `<html>` прибрано, `color-scheme: light`, у `localStorage.theme` — `light`.
+- Прочитав консоль — лише `[vite] connecting...` і `[vite] connected.`, помилок немає.
+- Завантажив тестовий `srcdoc` в iframe з `sandbox="allow-scripts"` — `localStorage` кидає `SecurityError`; з `color-scheme: dark` на iframe `prefers-color-scheme: dark` дає `true`, зі `light` — `false`.
+- Завантажив сторінку в два iframe з `sandbox="allow-scripts"` (ліворуч темна система, праворуч світла) — ліворуч темно, правого iframe на скриншоті не видно.
+- Додав пурпуровий фон за iframe і завантажив знову — ліворуч колір `gray-950` (клас `dark` є), праворуч прозоро (класу `dark` немає); сам застосунок в iframe не відобразився.
+- Порівняв старий і новий скрипт у двох iframe з `sandbox` і темною системою — спроба 1: в обох `prefers-color-scheme: dark` дав `false`, обидва білі, перевірка не спрацювала.
+- Спроба 2 (спершу додав iframe, потім вміст) — старий скрипт: класу `dark` немає, білий екран; новий скрипт: клас `dark` є, темний екран; в обох `localStorage` кидає `SecurityError`.
+- Завантажив сторінку в iframe без `sandbox` зі збереженими `dark` і `light` — `dark`: клас `dark`, перемикач увімкнено, 20 карток; `light`: класу немає, перемикач вимкнено, 20 карток.
+- Прочитав консоль з фільтром помилок і попереджень — повідомлень немає; консолі iframe, ймовірно, не потрапили в журнал.

@@ -82,14 +82,14 @@ export function SearchBox({ value, onChange, suggestions, onSelect }: SearchBoxP
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
         onKeyDown={handleKeyDown}
-        className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-gray-900 shadow-sm outline-none focus:border-gray-500 focus:ring-2 focus:ring-gray-300"
+        className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-gray-900 shadow-sm outline-none focus:border-gray-500 focus:ring-2 focus:ring-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:placeholder-gray-400 dark:focus:border-gray-400 dark:focus:ring-gray-600"
       />
       {expanded && (
         <ul
           id={listboxId}
           role="listbox"
           aria-label="Matching characters"
-          className="absolute z-10 mt-2 max-h-80 w-full overflow-y-auto rounded-xl bg-white py-1 shadow-lg"
+          className="absolute z-10 mt-2 max-h-80 w-full overflow-y-auto rounded-xl bg-white py-1 shadow-lg dark:bg-gray-800"
         >
           {suggestions.map((character, index) => (
             <li
@@ -100,8 +100,8 @@ export function SearchBox({ value, onChange, suggestions, onSelect }: SearchBoxP
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => select(character)}
               onMouseEnter={() => setActiveIndex(index)}
-              className={`flex cursor-pointer items-center gap-3 px-4 py-2 text-gray-900 ${
-                index === activeOption ? 'bg-gray-100' : ''
+              className={`flex cursor-pointer items-center gap-3 px-4 py-2 text-gray-900 dark:text-gray-100 ${
+                index === activeOption ? 'bg-gray-100 dark:bg-gray-700' : ''
               }`}
             >
               <SuggestionAvatar image={character.image} />

@@ -5,6 +5,32 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Rick and Morty Characters</title>
+    <script>
+      // Applies the theme before the first paint, so a reload in dark mode does not flash light.
+      // Keep the storage key in sync with THEME_STORAGE_KEY in src/hooks/useTheme.ts.
+      var saved = null
+      try {
+        saved = localStorage.getItem('theme')
+      } catch (error) {
+        // Storage is blocked: treat it as nothing saved, so the OS setting still applies.
+      }
+      try {
+        var dark =
+          saved === 'dark' ||
+          (saved !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.classList.toggle('dark', dark)
+      } catch (error) {
+        // matchMedia is not available: keep the light theme.
+      }
+    </script>
+    <style>
+      /* Dark background before the app CSS loads (in dev, Vite injects CSS with JS).
+         Same color as Tailwind's gray-950, used by dark:bg-gray-950 on <main>. */
+      :root.dark {
+        color-scheme: dark;
+        background-color: oklch(0.13 0.028 261.692);
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>

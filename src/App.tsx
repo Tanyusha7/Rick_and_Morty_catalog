@@ -3,6 +3,7 @@ import { fetchCharacters } from './api'
 import { CharacterCard } from './components/CharacterCard'
 import { Loader } from './components/Loader'
 import { SearchBox } from './components/SearchBox'
+import { ThemeToggle } from './components/ThemeToggle'
 import type { Character } from './types'
 
 type State =
@@ -60,11 +61,16 @@ function App() {
     selectedId === null ? characters : characters.filter((character) => character.id === selectedId)
 
   return (
-    <main className="min-h-screen bg-gray-100 px-4 py-8">
+    <main className="min-h-screen bg-gray-100 px-4 py-8 dark:bg-gray-950">
       <div className="mx-auto max-w-7xl">
-        <h1 className="mb-8 text-center text-3xl font-bold text-gray-900">
-          Rick and Morty Characters
-        </h1>
+        <header className="relative mb-8">
+          <h1 className="px-20 text-center text-3xl font-bold text-gray-900 dark:text-gray-100">
+            Rick and Morty Characters
+          </h1>
+          <div className="absolute top-0 right-0">
+            <ThemeToggle />
+          </div>
+        </header>
         <SearchBox
           value={query}
           onChange={handleQueryChange}
@@ -73,12 +79,12 @@ function App() {
         />
         {state.status === 'loading' && <Loader />}
         {state.status === 'error' && (
-          <p role="alert" className="py-24 text-center text-red-600">
+          <p role="alert" className="py-24 text-center text-red-600 dark:text-red-400">
             Failed to load characters.
           </p>
         )}
         {state.status === 'success' && shownCharacters.length === 0 && (
-          <p className="py-24 text-center text-gray-600">No character with that name was found</p>
+          <p className="py-24 text-center text-gray-600 dark:text-gray-400">No character with that name was found</p>
         )}
         {state.status === 'success' && shownCharacters.length > 0 && (
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
